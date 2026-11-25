@@ -154,7 +154,7 @@ export function CheckersGame() {
       <div className={styles.board}>
         <div className={styles.boardStage}>
           <Field
-            localColor={status === 'connected' ? localColor : null}
+            localColor={playMode === 'host' || playMode === 'guest' ? localColor : null}
             onLocalMove={status === 'connected' ? sendGameState : undefined}
           />
           {modeOverlayOpen && (

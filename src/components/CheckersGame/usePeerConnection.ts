@@ -57,8 +57,7 @@ export function usePeerConnection() {
 
     connection.on('close', () => {
       connectionRef.current = null;
-      setStatus('idle');
-      setRoomCode(null);
+      setStatus(asHost ? 'hosting' : 'idle');
     });
 
     connection.on('error', (connectionError) => {
