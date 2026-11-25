@@ -39,6 +39,8 @@
     "checkersPickColor": "Choose your color (host)",
     "checkersResumeTitle": "Interrupted game found",
     "checkersResumeHint": "Continue the solo game or start a new one?",
+    "checkersResumeHintHost": "Continue the match as host or start a new game?",
+    "checkersResumeHintGuest": "Reconnect to the previous match or start a new game?",
     "checkersResumeContinue": "Continue",
     "checkersResumeNew": "New game",
     "checkersModeTitle": "How do you want to play?",

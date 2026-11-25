@@ -39,6 +39,8 @@
     "checkersPickColor": "Оберіть колір (хост)",
     "checkersResumeTitle": "Є перервана партія",
     "checkersResumeHint": "Продовжити соло чи почати нову гру?",
+    "checkersResumeHintHost": "Продовжити партію як хост чи почати нову гру?",
+    "checkersResumeHintGuest": "Підключитися до попередньої партії чи почати нову гру?",
     "checkersResumeContinue": "Продовжити",
     "checkersResumeNew": "Нова гра",
     "checkersModeTitle": "Як хочете зіграти?",

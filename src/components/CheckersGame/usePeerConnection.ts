@@ -67,13 +67,13 @@ export function usePeerConnection() {
     });
   }, []);
 
-  const createRoom = useCallback((hostColor: PieceColor) => {
+  const createRoom = useCallback((hostColor: PieceColor, existingId?: string) => {
     cleanup();
     setError(null);
     setStatus('hosting');
     hostColorRef.current = hostColor;
 
-    const peer = new Peer();
+    const peer = existingId ? new Peer(existingId) : new Peer();
     peerRef.current = peer;
 
     peer.on('open', (id) => {

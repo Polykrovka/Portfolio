@@ -12,6 +12,7 @@ type ModeOverlayProps = {
   roomCode: string | null;
   error: string | null;
   hasResume?: boolean;
+  typeGame?: 'solo' | 'host' | 'guest' | null;
   onResume?: () => void;
   onNewGame?: () => void;
   onSolo: () => void;
@@ -26,6 +27,7 @@ export function ModeOverlay({
   roomCode,
   error,
   hasResume = false,
+  typeGame = null,
   onResume,
   onNewGame,
   onSolo,
@@ -66,8 +68,24 @@ export function ModeOverlay({
       {screen === 'resume' && (
         <div className={styles.modeCard}>
           <Text className={styles.modeTitle}>{t('home.checkersResumeTitle')}</Text>
-          <Text className={styles.modeMeta}>{t('home.checkersResumeHint')}</Text>
-          <Button className={actionButtonClasses.actionButton} onClick={onResume}>
+          <Text className={styles.modeMeta}>
+            {t(
+              typeGame === 'host'
+                ? 'home.checkersResumeHintHost'
+                : typeGame === 'guest'
+                  ? 'home.checkersResumeHintGuest'
+                  : 'home.checkersResumeHint',
+            )}
+          </Text>
+          <Button
+            className={actionButtonClasses.actionButton}
+            onClick={() => {
+              onResume?.();
+              if (typeGame === 'host' || typeGame === 'guest') {
+                setScreen('multiplayer');
+              }
+            }}
+          >
             {t('home.checkersResumeContinue')}
           </Button>
           <Button
