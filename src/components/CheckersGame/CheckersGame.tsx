@@ -5,9 +5,18 @@ import { useTranslation } from 'react-i18next';
 import Field from './field/field';
 import { ModeOverlay } from './ModeOverlay';
 import { replaceGameState, resetGameState, resetIsWhiteTurn, setIsWhiteTurn, store, type RootState } from './data';
-import { clearGuestGame, loadGuestGame, saveGuestGame } from './guestGameStorage';
-import { clearHostGame, loadHostGame, saveHostGame } from './hostGameStorage';
-import { clearSoloGame, loadSoloGame, saveSoloGame } from './soloGameStorage';
+import {
+  clearAllGames,
+  clearGuestGame,
+  clearHostGame,
+  clearSoloGame,
+  loadGuestGame,
+  loadHostGame,
+  loadSoloGame,
+  saveGuestGame,
+  saveHostGame,
+  saveSoloGame,
+} from './gameStorage';
 import { usePeerConnection, type PeerMessage, type PieceColor } from './usePeerConnection';
 import actionButtonClasses from '../../styles/actionButton.module.css';
 import styles from './CheckersGame.module.css';
@@ -103,17 +112,6 @@ export function CheckersGame() {
   }, [gameState, isWhiteTurn, playMode, roomCode, localColor, status]);
 
   useEffect(() => {
-    if (playMode !== 'guest' || !roomCode) {
-      return;
-    }
-    if (status !== 'connecting' && status !== 'connected') {
-      return;
-    }
-
-    saveGuestGame({ roomCode });
-  }, [playMode, roomCode, status]);
-
-  useEffect(() => {
     if (status !== 'connected' || playMode !== 'host') {
       return;
     }
@@ -162,7 +160,6 @@ export function CheckersGame() {
               status={status}
               roomCode={roomCode}
               error={error}
-              hasResume={typeGame !== null}
               typeGame={typeGame}
               onResume={() => {
                 if (typeGame === 'host') {
@@ -214,9 +211,7 @@ export function CheckersGame() {
               }}
               onSolo={() => {
                 cleanup();
-                clearSoloGame();
-                clearHostGame();
-                clearGuestGame();
+                clearAllGames();
                 dispatch(resetGameState());
                 dispatch(resetIsWhiteTurn());
                 setLocalColor(null);
@@ -224,18 +219,15 @@ export function CheckersGame() {
                 setModeOverlayOpen(false);
               }}
               onCreateRoom={(hostColor) => {
-                clearSoloGame();
-                clearHostGame();
-                clearGuestGame();
+                clearAllGames();
                 setPlayMode('host');
                 setLocalColor(hostColor);
                 createRoom(hostColor);
               }}
               onJoinRoom={(code) => {
-                clearSoloGame();
-                clearHostGame();
-                clearGuestGame();
+                clearAllGames();
                 setPlayMode('guest');
+                saveGuestGame({ roomCode: code.trim() });
                 joinRoom(code);
               }}
               onCleanup={() => {

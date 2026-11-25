@@ -11,7 +11,6 @@ type ModeOverlayProps = {
   status: PeerStatus;
   roomCode: string | null;
   error: string | null;
-  hasResume?: boolean;
   typeGame?: 'solo' | 'host' | 'guest' | null;
   onResume?: () => void;
   onNewGame?: () => void;
@@ -26,7 +25,6 @@ export function ModeOverlay({
   status,
   roomCode,
   error,
-  hasResume = false,
   typeGame = null,
   onResume,
   onNewGame,
@@ -37,14 +35,14 @@ export function ModeOverlay({
   onMultiplayerConnected,
 }: ModeOverlayProps) {
   const { t } = useTranslation();
-  const [screen, setScreen] = useState<OverlayScreen>(hasResume ? 'resume' : 'menu');
+  const [screen, setScreen] = useState<OverlayScreen>(typeGame ? 'resume' : 'menu');
   const [joinCode, setJoinCode] = useState('');
 
   useEffect(() => {
     if (status === 'connected') {
       onMultiplayerConnected();
     }
-  }, [status]); // overlay closes once when peer connects
+  }, [status]);
 
   const openMultiplayer = () => {
     setScreen('multiplayer');

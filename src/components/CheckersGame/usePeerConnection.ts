@@ -127,7 +127,6 @@ export function usePeerConnection() {
     status,
     roomCode,
     error,
-    connectionRef,
     createRoom,
     joinRoom,
     cleanup,
