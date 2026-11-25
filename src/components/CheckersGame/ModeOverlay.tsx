@@ -5,12 +5,15 @@ import actionButtonClasses from '../../styles/actionButton.module.css';
 import styles from './CheckersGame.module.css';
 import type { PeerStatus, PieceColor } from './usePeerConnection';
 
-type OverlayScreen = 'menu' | 'multiplayer' | 'computer';
+type OverlayScreen = 'resume' | 'menu' | 'multiplayer' | 'computer';
 
 type ModeOverlayProps = {
   status: PeerStatus;
   roomCode: string | null;
   error: string | null;
+  hasResume?: boolean;
+  onResume?: () => void;
+  onNewGame?: () => void;
   onSolo: () => void;
   onCreateRoom: (hostColor: PieceColor) => void;
   onJoinRoom: (code: string) => void;
@@ -22,6 +25,9 @@ export function ModeOverlay({
   status,
   roomCode,
   error,
+  hasResume = false,
+  onResume,
+  onNewGame,
   onSolo,
   onCreateRoom,
   onJoinRoom,
@@ -29,7 +35,7 @@ export function ModeOverlay({
   onMultiplayerConnected,
 }: ModeOverlayProps) {
   const { t } = useTranslation();
-  const [screen, setScreen] = useState<OverlayScreen>('menu');
+  const [screen, setScreen] = useState<OverlayScreen>(hasResume ? 'resume' : 'menu');
   const [joinCode, setJoinCode] = useState('');
 
   useEffect(() => {
@@ -57,6 +63,25 @@ export function ModeOverlay({
 
   return (
     <div className={styles.modeOverlay}>
+      {screen === 'resume' && (
+        <div className={styles.modeCard}>
+          <Text className={styles.modeTitle}>{t('home.checkersResumeTitle')}</Text>
+          <Text className={styles.modeMeta}>{t('home.checkersResumeHint')}</Text>
+          <Button className={actionButtonClasses.actionButton} onClick={onResume}>
+            {t('home.checkersResumeContinue')}
+          </Button>
+          <Button
+            className={actionButtonClasses.actionButton}
+            onClick={() => {
+              onNewGame?.();
+              setScreen('menu');
+            }}
+          >
+            {t('home.checkersResumeNew')}
+          </Button>
+        </div>
+      )}
+
       {screen === 'menu' && (
         <div className={styles.modeCard}>
           <Text className={styles.modeTitle}>{t('home.checkersModeTitle')}</Text>

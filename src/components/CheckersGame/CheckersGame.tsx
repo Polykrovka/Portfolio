@@ -4,21 +4,21 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 import Field from './field/field';
 import { ModeOverlay } from './ModeOverlay';
-import { replaceGameState, setIsWhiteTurn, type RootState } from './data';
-import {
-  usePeerConnection,
-  type PeerMessage,
-  type PieceColor,
-} from './usePeerConnection';
+import { replaceGameState, resetGameState, resetIsWhiteTurn, setIsWhiteTurn, type RootState } from './data';
+import { clearSoloGame, loadSoloGame, saveSoloGame } from './soloGameStorage';
+import { usePeerConnection, type PeerMessage, type PieceColor } from './usePeerConnection';
 import actionButtonClasses from '../../styles/actionButton.module.css';
 import styles from './CheckersGame.module.css';
 
 export function CheckersGame() {
   const { t } = useTranslation();
   const dispatch = useDispatch();
+  const gameState = useSelector((state: RootState) => state.gameState);
   const isWhiteTurn = useSelector((state: RootState) => state.isWhiteTurn);
   const [fullscreen, setFullscreen] = useState(false);
   const [modeOverlayOpen, setModeOverlayOpen] = useState(true);
+  const [playMode, setPlayMode] = useState<'solo' | null>(null);
+  const [hasResume] = useState(() => loadSoloGame() !== null);
   const [localColor, setLocalColor] = useState<PieceColor | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const {
@@ -60,6 +60,17 @@ export function CheckersGame() {
     return () => setOnData(null);
   }, [dispatch, setOnData]);
 
+  useEffect(() => {
+    if (playMode !== 'solo' || modeOverlayOpen) {
+      return;
+    }
+
+    saveSoloGame({
+      gameState,
+      isWhiteTurn,
+    });
+  }, [gameState, isWhiteTurn, playMode, modeOverlayOpen]);
+
   return (
     <div
       ref={rootRef}
@@ -100,16 +111,44 @@ export function CheckersGame() {
               status={status}
               roomCode={roomCode}
               error={error}
-              onSolo={() => {
-                cleanup();
+              hasResume={hasResume}
+              onResume={() => {
+                const saved = loadSoloGame();
+                if (!saved) {
+                  return;
+                }
+                dispatch(replaceGameState(saved.gameState));
+                dispatch(setIsWhiteTurn(saved.isWhiteTurn));
+                setPlayMode('solo');
                 setLocalColor(null);
                 setModeOverlayOpen(false);
               }}
+              onNewGame={() => {
+                clearSoloGame();
+                dispatch(resetGameState());
+                dispatch(resetIsWhiteTurn());
+                setPlayMode(null);
+              }}
+              onSolo={() => {
+                cleanup();
+                clearSoloGame();
+                dispatch(resetGameState());
+                dispatch(resetIsWhiteTurn());
+                setLocalColor(null);
+                setPlayMode('solo');
+                setModeOverlayOpen(false);
+              }}
               onCreateRoom={(hostColor) => {
+                clearSoloGame();
+                setPlayMode(null);
                 setLocalColor(hostColor);
                 createRoom(hostColor);
               }}
-              onJoinRoom={joinRoom}
+              onJoinRoom={(code) => {
+                clearSoloGame();
+                setPlayMode(null);
+                joinRoom(code);
+              }}
               onCleanup={() => {
                 cleanup();
                 setLocalColor(null);
