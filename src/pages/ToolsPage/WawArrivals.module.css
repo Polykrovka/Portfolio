@@ -1,22 +1,78 @@
+.airportRow {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-top: 24px;
+  flex-wrap: wrap;
+}
+
+.airportRow .airportActions {
+  margin-left: auto;
+}
+
+.airportLabel {
+  margin: 0;
+  font-family: 'Montserrat', sans-serif;
+  font-size: rem(28px);
+  font-weight: 600;
+  color: light-dark(#0f172a, #ffffff);
+}
+
+.nearbyLabel {
+  margin-top: 16px;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.airportTrigger {
+  font-family: 'Montserrat', sans-serif;
+  font-size: rem(14px);
+  font-weight: 700;
+  text-transform: uppercase;
+  min-width: 220px;
+  justify-content: space-between;
+  color: light-dark(#0f172a, var(--mantine-color-white));
+  border: 1px solid light-dark(#e5e7eb, var(--mantine-color-dark-4));
+  background: light-dark(#f3f4f6, var(--mantine-color-dark-6));
+}
+
+.airportTrigger:hover {
+  background: light-dark(#e5e7eb, var(--mantine-color-dark-5));
+  color: light-dark(#0f172a, var(--mantine-color-white));
+}
+
+.airportDropdown {
+  border: 1px solid light-dark(#e5e7eb, var(--mantine-color-dark-4));
+}
+
+.airportItem {
+  font-family: 'Montserrat', sans-serif;
+  font-size: rem(13px);
+  font-weight: 700;
+  text-transform: uppercase;
+  color: light-dark(var(--mantine-color-gray-6), var(--mantine-color-dark-1));
+}
+
+.airportItem:hover {
+  color: light-dark(#0f172a, var(--mantine-color-white));
+  background-color: light-dark(#f3f4f6, var(--mantine-color-dark-6));
+}
+
+.airportItemActive {
+  color: light-dark(#0f172a, var(--mantine-color-white));
+  border-bottom: 2px solid #60a5fa;
+}
+
 .panelTitle {
   margin-top: 32px;
   color: light-dark(#0f172a, #ffffff);
 }
 
-.chartHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-top: 16px;
-}
-
-.chartHeaderActions {
+.airportActions {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-left: auto;
+  flex-shrink: 0;
 }
 
 .savedAt {

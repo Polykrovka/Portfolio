@@ -1,4 +1,4 @@
-import { Button, Text, Title } from '@mantine/core';
+import { Button, Combobox, Menu, Text, Title } from '@mantine/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import actionButtonClasses from '../../styles/actionButton.module.css';
@@ -6,7 +6,6 @@ import homeClasses from '../HomePage/HomePage.module.css';
 import {
   buildHalfHourChart,
   flightsAroundNow,
-  withoutCodeshares,
   withoutDuplicateFlights,
   type ChartBucket,
   type AnalyzedFlight,
@@ -14,16 +13,43 @@ import {
 } from './analyzeWawFlights';
 import styles from './WawArrivals.module.css';
 
-const FLIGHTS_API =
-  import.meta.env.VITE_FLIGHTS_API_URL ?? 'https://damp-thunder-c7d5.2595092.workers.dev/';
 const AERODATABOX_API =
   import.meta.env.VITE_FLIGHTS_AERODATABOX_URL ??
   'https://waw-aerodatabox.2595092.workers.dev/';
 
-const STORAGE_KEY = 'waw-arrivals-analysis';
-const AERODATABOX_STORAGE_KEY = 'waw-arrivals-aerodatabox';
+/** Add more airports here later — iata is the API key. */
+const AIRPORTS = [
+  { iata: 'WAW', label: 'Warsaw (WAW)' },
+  { iata: 'WRO', label: 'Wrocław (WRO)' },
+] as const;
+
+type AirportIata = (typeof AIRPORTS)[number]['iata'];
+
+const AIRPORT_STORAGE_KEY = 'arrivals-selected-airport';
 const REFRESH_COOLDOWN_MS = 10 * 60 * 1000;
 const STORAGE_MAX_AGE_MS = 12 * 60 * 60 * 1000;
+
+function analysisStorageKey(iata: string): string {
+  return `arrivals-aerodatabox-${iata}`;
+}
+
+function isAirportIata(value: string): value is AirportIata {
+  return AIRPORTS.some((airport) => airport.iata === value);
+}
+
+function loadSelectedAirport(): AirportIata {
+  try {
+    const raw = localStorage.getItem(AIRPORT_STORAGE_KEY);
+    if (raw && isAirportIata(raw)) return raw;
+  } catch {
+    /* ignore */
+  }
+  return AIRPORTS[0].iata;
+}
+
+function saveSelectedAirport(iata: AirportIata): void {
+  localStorage.setItem(AIRPORT_STORAGE_KEY, iata);
+}
 
 type Analysis = {
   buckets: ChartBucket[];
@@ -120,15 +146,12 @@ function convertAeroDataBoxJsonToFlights(data: unknown): FlightRow[] {
 }
 
 type ArrivalsBoardProps = {
-  title: string;
   analysis: Analysis | null;
-  loading: boolean;
   error: string | null;
-  onLoad: () => void;
 };
 
-function ArrivalsBoard({ title, analysis, loading, error, onLoad }: ArrivalsBoardProps) {
-  const { t, i18n } = useTranslation();
+function ArrivalsBoard({ analysis, error }: ArrivalsBoardProps) {
+  const { t } = useTranslation();
   const buckets =
     analysis && analysis.buckets.length > 0 ? analysis.buckets : buildHalfHourChart([]);
   const nearby = analysis?.nearby ?? [];
@@ -136,43 +159,15 @@ function ArrivalsBoard({ title, analysis, loading, error, onLoad }: ArrivalsBoar
 
   return (
     <>
-      <Title order={3} className={styles.panelTitle}>
-        {title}
-      </Title>
-
       {error && (
         <Text className={homeClasses.text} c="red">
           {t('tools.flightsError')}: {error}
         </Text>
       )}
 
-      <div className={styles.chartHeader}>
-        <Title order={3} className={styles.panelTitle}>
-          {t('tools.chartTitle')}
-        </Title>
-        <div className={styles.chartHeaderActions}>
-          {analysis && (
-            <Text className={`${homeClasses.text} ${styles.savedAt}`}>
-              {t('tools.flightsSavedAt', {
-                time: analysis.savedAt.toLocaleString(i18n.language, {
-                  day: '2-digit',
-                  month: '2-digit',
-                  hour: '2-digit',
-                  minute: '2-digit',
-                  hour12: false,
-                }),
-              })}
-            </Text>
-          )}
-          <Button
-            className={actionButtonClasses.actionButton}
-            onClick={() => void onLoad()}
-            disabled={loading}
-          >
-            {loading ? t('tools.flightsLoading') : t('tools.flightsRefresh')}
-          </Button>
-        </div>
-      </div>
+      <Title order={3} className={styles.panelTitle}>
+        {t('tools.chartTitle')}
+      </Title>
       <div className={styles.chart}>
         {buckets.map((bucket) => (
           <div key={bucket.start.toISOString()} className={styles.barWrap}>
@@ -188,9 +183,9 @@ function ArrivalsBoard({ title, analysis, loading, error, onLoad }: ArrivalsBoar
 
       {nearby.length > 0 && (
         <>
-          <Title order={3} className={styles.panelTitle}>
+          <Text className={`${homeClasses.text} ${styles.nearbyLabel}`}>
             {t('tools.nearbyTitle')}
-          </Title>
+          </Text>
           <ul className={styles.list}>
             {nearby.map((flight) => (
               <li
@@ -210,18 +205,22 @@ function ArrivalsBoard({ title, analysis, loading, error, onLoad }: ArrivalsBoar
 }
 
 export function WawArrivals() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const [airport, setAirport] = useState<AirportIata>(() => loadSelectedAirport());
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [analysis, setAnalysis] = useState<Analysis | null>(() =>
-    loadStoredAnalysis(STORAGE_KEY),
+    loadStoredAnalysis(analysisStorageKey(airport)),
   );
 
-  const [aeroLoading, setAeroLoading] = useState(false);
-  const [aeroError, setAeroError] = useState<string | null>(null);
-  const [aeroAnalysis, setAeroAnalysis] = useState<Analysis | null>(() =>
-    loadStoredAnalysis(AERODATABOX_STORAGE_KEY),
-  );
+  const selected = AIRPORTS.find((item) => item.iata === airport) ?? AIRPORTS[0];
+
+  const selectAirport = (value: AirportIata) => {
+    setAirport(value);
+    saveSelectedAirport(value);
+    setError(null);
+    setAnalysis(loadStoredAnalysis(analysisStorageKey(value)));
+  };
 
   const load = async () => {
     if (analysis && Date.now() - analysis.savedAt.getTime() < REFRESH_COOLDOWN_MS) {
@@ -232,43 +231,9 @@ export function WawArrivals() {
     setError(null);
 
     try {
-      const res = await fetch(FLIGHTS_API);
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
-      }
-
-      const data = await res.json();
-      const list = Array.isArray(data) ? data : data.response;
-      if (!Array.isArray(list)) {
-        throw new Error('Unexpected response');
-      }
-
-      const flights = withoutDuplicateFlights(withoutCodeshares(list as FlightRow[]));
-      const now = new Date();
-      const next: Analysis = {
-        buckets: buildHalfHourChart(flights, now),
-        nearby: flightsAroundNow(flights, now),
-        savedAt: now,
-      };
-      saveAnalysis(STORAGE_KEY, next);
-      setAnalysis(next);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t('tools.flightsError'));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const loadAero = async () => {
-    if (aeroAnalysis && Date.now() - aeroAnalysis.savedAt.getTime() < REFRESH_COOLDOWN_MS) {
-      return;
-    }
-
-    setAeroLoading(true);
-    setAeroError(null);
-
-    try {
-      const res = await fetch(AERODATABOX_API);
+      const url = new URL(AERODATABOX_API);
+      url.searchParams.set('iata', airport);
+      const res = await fetch(url.toString());
       if (!res.ok) {
         throw new Error(`HTTP ${res.status}`);
       }
@@ -282,12 +247,12 @@ export function WawArrivals() {
         nearby: flightsAroundNow(flights, now),
         savedAt: now,
       };
-      saveAnalysis(AERODATABOX_STORAGE_KEY, next);
-      setAeroAnalysis(next);
+      saveAnalysis(analysisStorageKey(airport), next);
+      setAnalysis(next);
     } catch (err) {
-      setAeroError(err instanceof Error ? err.message : t('tools.flightsError'));
+      setError(err instanceof Error ? err.message : t('tools.flightsError'));
     } finally {
-      setAeroLoading(false);
+      setLoading(false);
     }
   };
 
@@ -300,21 +265,57 @@ export function WawArrivals() {
       <Text className={homeClasses.text}>{t('tools.airportWhy')}</Text>
       <Text className={homeClasses.text}>{t('tools.airportHow')}</Text>
 
-      <ArrivalsBoard
-        title="AeroDataBox"
-        analysis={aeroAnalysis}
-        loading={aeroLoading}
-        error={aeroError}
-        onLoad={loadAero}
-      />
+      <div className={styles.airportRow}>
+        <Title order={3} className={styles.airportLabel}>
+          {t('tools.airportSelect')}:
+        </Title>
+        <Menu shadow="md" width={280} position="bottom-start">
+          <Menu.Target>
+            <Button
+              className={styles.airportTrigger}
+              variant="default"
+              rightSection={<Combobox.Chevron />}
+            >
+              {selected.label}
+            </Button>
+          </Menu.Target>
+          <Menu.Dropdown className={styles.airportDropdown}>
+            {AIRPORTS.map((item) => (
+              <Menu.Item
+                key={item.iata}
+                className={`${styles.airportItem} ${item.iata === airport ? styles.airportItemActive : ''}`}
+                onClick={() => selectAirport(item.iata)}
+              >
+                {item.label}
+              </Menu.Item>
+            ))}
+          </Menu.Dropdown>
+        </Menu>
+        <div className={styles.airportActions}>
+          {analysis && (
+            <Text className={`${homeClasses.text} ${styles.savedAt}`}>
+              {t('tools.flightsSavedAt', {
+                time: analysis.savedAt.toLocaleString(i18n.language, {
+                  day: '2-digit',
+                  month: '2-digit',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                  hour12: false,
+                }),
+              })}
+            </Text>
+          )}
+          <Button
+            className={actionButtonClasses.actionButton}
+            onClick={() => void load()}
+            disabled={loading}
+          >
+            {loading ? t('tools.flightsLoading') : t('tools.flightsRefresh')}
+          </Button>
+        </div>
+      </div>
 
-      <ArrivalsBoard
-        title="AirLabs"
-        analysis={analysis}
-        loading={loading}
-        error={error}
-        onLoad={load}
-      />
+      <ArrivalsBoard analysis={analysis} error={error} />
     </section>
   );
 }
